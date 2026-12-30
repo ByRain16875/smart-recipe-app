@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#E85D3F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>今日小厨 · 选菜配菜小程序</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <noscript>
+    <div style="background:#FFF3E0;border:2px solid #E85D3F;color:#7A2713;padding:16px;margin:12px;border-radius:14px;font-size:15px;line-height:1.6;text-align:center;font-weight:600;">
+      📱 温馨提示：当前处于微信/文件快速静态预览模式，交互功能未激活。<br />
+      请点击右上角 <strong>「···」或分享图标 → 选择「用浏览器 / Safari 打开」</strong> 即可点选食材组合与查看全部 197 道菜谱！
+    </div>
+  </noscript>
+  <div class="app-shell">
+    <!-- 顶部小程序标题栏 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">🍳</span>
+          <div class="brand-text">
+            <h1>今日小厨</h1>
+            <p>近200道中西菜谱 · 面点甜品 · 减脂专区</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn-pill btn-ghost" id="btn-random-recipe" title="不知道吃什么？随机抽一道菜">
+            <span>🎲</span>
+            <span class="hide-xs">随机吃啥</span>
+          </button>
+          <button type="button" class="btn-pill btn-primary-soft" id="btn-open-create-recipe">
+            <span>➕</span>
+            <span>自建菜谱</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区（4个Tab视图） -->
+    <main class="main-container">
+      <!-- ==================== TAB 1: 选菜配菜 ==================== -->
+      <section class="tab-panel active" id="panel-match" aria-label="选菜配菜">
+        <!-- 快捷组合体验条 -->
+        <div class="quick-combo-bar">
+          <span class="combo-label">✨ 一键试组合：</span>
+          <div class="combo-chips" id="quick-combo-list"></div>
+        </div>
+
+        <div class="match-workspace">
+          <!-- 左侧/上方：冰箱选菜面板 -->
+          <aside class="fridge-card">
+            <div class="card-header">
+              <div>
+                <h2>🧺 1. 选择手头现有的菜</h2>
+                <p class="card-subtitle">点选任意主菜或蔬菜，自动匹配能做什么菜及所需配菜</p>
+              </div>
+              <button type="button" class="btn-text-action" id="btn-add-custom-ingredient" title="添加自定义食材">
+                + 新食材
+              </button>
+            </div>
+
+            <!-- 食材搜索框 -->
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input
+                type="text"
+                id="ingredient-search-input"
+                placeholder="搜食材：如 西红柿、牛肉、茄子..."
+                autocomplete="off"
+              />
+              <button type="button" class="search-clear hidden" id="btn-clear-ing-search" aria-label="清除搜索">✕</button>
+            </div>
+
+            <!-- 食材分类导航 -->
+            <div class="category-tabs" id="ingredient-category-tabs" role="tablist"></div>
+
+            <!-- 肉类二级细分导航（选肉卷 / 猪 / 牛 / 羊 / 鸡禽 / 水产各部位） -->
+            <div class="meat-subtabs hidden" id="meat-subcategory-tabs" role="tablist" aria-label="肉类部位细分"></div>
+
+            <!-- 面条/面粉/烘焙主食二级细分导航 -->
+            <div class="meat-subtabs staple-subtabs hidden" id="staple-subcategory-tabs" role="tablist" aria-label="面条面粉烘焙细分"></div>
+
+            <!-- 食材点选网格 -->
+            <div class="ingredient-grid" id="ingredient-grid"></div>
+
+            <!-- 已选食材篮 & 葱姜蒜默认开关 -->
+            <div class="selected-basket" id="selected-basket">
+              <div class="basket-top-row">
+                <label class="toggle-switch" title="开启后默认家里有葱姜蒜辣椒，不计入缺菜，但菜谱中仍会完整显示">
+                  <input type="checkbox" id="toggle-assume-aromatics" checked />
+                  <span class="toggle-slider"></span>
+                  <span class="toggle-text">默认家里备有葱姜蒜基础小料</span>
+                </label>
+                <button type="button" class="btn-clear-basket hidden" id="btn-clear-selected">清空已选</button>
+              </div>
+              <div class="selected-chips-wrap" id="selected-chips-wrap">
+                <span class="empty-basket-hint">👆 点击上方食材开始组合（例如点选“西红柿”+“鸡蛋”）</span>
+              </div>
+              <!-- 移动端快速跳转查看结果 -->
+              <button type="button" class="mobile-jump-results hidden" id="btn-mobile-jump-results">
+                查看匹配出的菜谱 ↓
+              </button>
+            </div>
+          </aside>
+
+          <!-- 右侧/下方：智能凑菜结果区 -->
+          <section class="results-section" id="match-results-anchor">
+            <div class="results-header-card">
+              <div class="results-title-row">
+                <div>
+                  <h2 id="results-heading">🍲 2. 可做的菜谱与配菜方案</h2>
+                  <p class="card-subtitle" id="results-summary-text">选好食材后，将为你智能区分“直接能做”与“仅差1~2样配菜”</p>
+                </div>
+              </div>
+
+              <!-- 菜系与减脂快捷筛选条 -->
+              <div class="filter-scroll-row" id="match-cuisine-bar"></div>
+
+              <!-- 厨具筛选条 -->
+              <div class="filter-scroll-row" id="match-kitchenware-bar" style="padding-top: 6px;"></div>
+
+              <!-- 智能凑菜分级 Tab -->
+              <div class="tier-tabs" id="match-tier-tabs">
+                <button type="button" class="tier-tab active" data-tier="all">
+                  全部匹配 <span class="tier-count" id="count-tier-all">0</span>
+                </button>
+                <button type="button" class="tier-tab tier-ready" data-tier="ready">
+                  🟢 直接能做 <span class="tier-count" id="count-tier-ready">0</span>
+                </button>
+                <button type="button" class="tier-tab tier-almost" data-tier="almost">
+                  🟠 差1~2样配菜 <span class="tier-count" id="count-tier-almost">0</span>
+                </button>
+                <button type="button" class="tier-tab tier-idea" data-tier="idea">
+                  💡 更多灵感 <span class="tier-count" id="count-tier-idea">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 菜谱卡片列表 -->
+            <div class="recipe-cards-grid" id="matched-recipes-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 面食面点 & 家常甜点专区 ==================== -->
+      <section class="tab-panel" id="panel-pastry" aria-label="面食面点与家常甜点专区">
+        <div class="pastry-hero-card">
+          <div class="banner-row">
+            <div>
+              <div class="pastry-title-badge">🍜 中华名面 · 🥟 包子水饺面点 · 🍰 电饭煲/空气炸锅甜点</div>
+              <h2>面食面点 &amp; 零失败家常甜点屋</h2>
+              <p class="card-subtitle" id="pastry-count-subtitle">不用专业烘焙工具，在家用电饭煲、空气炸锅、烤箱、蒸锅或平底锅就能轻松搞定！</p>
+            </div>
+          </div>
+
+          <!-- 保姆级发面调馅 & 家常甜点黄金比例小抄卡 -->
+          <div class="golden-ratio-grid">
+            <div class="ratio-card">
+              <strong>🥟 发面馒头包子黄金比</strong>
+              <span>面粉300g + 温水/奶155g + 酵母3g + 糖10g（蒸好关火焖3分钟不塌陷）</span>
+            </div>
+            <div class="ratio-card">
+              <strong>❄️ 冰花煎饺蕾丝脆底</strong>
+              <span>1平勺面粉或淀粉 + 10勺清水 + 半勺食用油（粉水比 1:10 必出雪花网）</span>
+            </div>
+            <div class="ratio-card">
+              <strong>🍰 普通面粉秒变蛋糕粉</strong>
+              <span>4份家里普通面粉 + 1份玉米淀粉拌匀，直接替代低筋面粉做电饭煲蛋糕</span>
+            </div>
+            <div class="ratio-card">
+              <strong>🍟 空气炸锅 vs 烤箱换算</strong>
+              <span>每个菜谱均附双参数：通常空气炸锅比烤箱温度低 10~15℃、快 3~5 分钟</span>
+            </div>
+          </div>
+
+          <!-- 专区细分筛选 + 搜索 + 厨具 -->
+          <div class="fatloss-controls">
+            <div class="filter-scroll-row" id="pastry-category-bar"></div>
+            <div class="fatloss-search-row">
+              <div class="search-box" style="margin-bottom: 0; flex: 1;">
+                <span class="search-icon">🔍</span>
+                <input
+                  type="text"
+                  id="pastry-search-input"
+                  placeholder="搜面条、包子、馒头、水饺、电饭煲蛋糕、蛋挞、巴斯克..."
+                  autocomplete="off"
+                />
+                <button type="button" class="search-clear hidden" id="btn-clear-ps-search" aria-label="清除搜索">✕</button>
+              </div>
+              <label class="toggle-switch fl-fridge-toggle" title="开启后只显示包含你在首页已选食材的面食与甜点">
+                <input type="checkbox" id="toggle-ps-only-fridge" />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">只看已选食材相关</span>
+              </label>
+            </div>
+            <div class="filter-scroll-row" id="pastry-kitchenware-bar" style="padding-top: 8px;"></div>
+          </div>
+        </div>
+
+        <div class="recipe-cards-grid three-col" id="pastry-recipes-list"></div>
+      </section>
+
+      <!-- ==================== TAB 3: 减脂餐专区 ==================== -->
+      <section class="tab-panel" id="panel-fatloss" aria-label="减脂餐专区">
+        <div class="fatloss-hero-card">
+          <div class="banner-row">
+            <div>
+              <div class="fatloss-title-badge">🥗 轻盈减脂 · 科学控卡专区</div>
+              <h2>吃饱不挨饿 · 中西日泰高蛋白减脂餐</h2>
+              <p class="card-subtitle" id="fatloss-count-subtitle">内置 50+ 道带热量与蛋白质标注的低脂美味，支持一键生成一日三餐并联动冰箱食材</p>
+            </div>
+            <div class="fatloss-hero-actions">
+              <button type="button" class="btn-solid-green" id="btn-auto-fatloss-plan">
+                ✨ 智能搭配今日减脂三餐
+              </button>
+            </div>
+          </div>
+
+          <!-- 今日减脂餐单热量 & 蛋白质累计看板 -->
+          <div class="mealplan-box" id="fatloss-mealplan-box"></div>
+
+          <!-- 减脂场景细分 + 搜索 + 厨具筛选 -->
+          <div class="fatloss-controls">
+            <div class="filter-scroll-row" id="fatloss-category-bar"></div>
+            <div class="fatloss-search-row">
+              <div class="search-box" style="margin-bottom: 0; flex: 1;">
+                <span class="search-icon">🔍</span>
+                <input
+                  type="text"
+                  id="fatloss-search-input"
+                  placeholder="搜减脂餐：如 鸡胸、三文鱼、荞麦面、燕麦、波奇碗..."
+                  autocomplete="off"
+                />
+                <button type="button" class="search-clear hidden" id="btn-clear-fl-search" aria-label="清除搜索">✕</button>
+              </div>
+              <label class="toggle-switch fl-fridge-toggle" title="开启后优先把你已在选菜页勾选食材能做的减脂餐排在最前面">
+                <input type="checkbox" id="toggle-fl-only-fridge" />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">只看已选食材能做</span>
+              </label>
+            </div>
+            <div class="filter-scroll-row" id="fatloss-kitchenware-bar" style="padding-top: 8px;"></div>
+          </div>
+        </div>
+
+        <div class="recipe-cards-grid three-col" id="fatloss-recipes-list"></div>
+      </section>
+
+      <!-- ==================== TAB 3: 菜谱大全 ==================== -->
+      <section class="tab-panel" id="panel-library" aria-label="全部菜谱库">
+        <div class="page-banner-card">
+          <div class="banner-row">
+            <div>
+              <h2 id="library-title-heading">📖 全球与家常菜谱大全</h2>
+              <p class="card-subtitle">涵盖中式家常、西式简餐、韩日料理、东南亚风味与轻食减脂，随时检索配菜与做法</p>
+            </div>
+            <button type="button" class="btn-solid-primary" id="btn-library-create-recipe">
+              ➕ 添加私房菜谱
+            </button>
+          </div>
+          <div class="library-controls">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input
+                type="text"
+                id="library-search-input"
+                placeholder="搜菜名、食材、菜系或口味（如：意面、寿喜烧、牛排、咖喱...）"
+                autocomplete="off"
+              />
+              <button type="button" class="search-clear hidden" id="btn-clear-lib-search" aria-label="清除搜索">✕</button>
+            </div>
+            <div class="filter-scroll-row" id="library-cuisine-bar"></div>
+            <div class="filter-scroll-row" id="library-kitchenware-bar" style="padding-top: 6px;"></div>
+          </div>
+        </div>
+        <div class="recipe-cards-grid three-col" id="library-recipes-list"></div>
+      </section>
+
+      <!-- ==================== TAB 3: 买菜清单 ==================== -->
+      <section class="tab-panel" id="panel-shopping" aria-label="买菜采购清单">
+        <div class="narrow-page-wrap">
+          <div class="page-banner-card">
+            <div class="banner-row">
+              <div>
+                <h2>🛒 缺菜 &amp; 调料采购清单</h2>
+                <p class="card-subtitle">在菜谱中点击“缺料进清单”自动汇总到这里，逛菜市场或超市对照勾选</p>
+              </div>
+              <div class="shopping-top-actions">
+                <button type="button" class="btn-pill btn-primary-soft" id="btn-copy-shopping">
+                  📋 复制清单发微信
+                </button>
+                <button type="button" class="btn-pill btn-ghost" id="btn-clear-bought">
+                  🧹 清除已买
+                </button>
+              </div>
+            </div>
+
+            <!-- 手动添加采购项 -->
+            <form class="add-shopping-form" id="form-add-shopping">
+              <input
+                type="text"
+                id="input-shopping-name"
+                placeholder="手动添加要买的菜或调料（如：青椒 3个、蚝油 1瓶）..."
+                required
+              />
+              <button type="submit" class="btn-solid-primary">+ 加入清单</button>
+            </form>
+          </div>
+
+          <div class="shopping-list-card" id="shopping-list-container"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 收藏与自建 ==================== -->
+      <section class="tab-panel" id="panel-favorites" aria-label="我的收藏与自建菜谱">
+        <div class="page-banner-card">
+          <div class="banner-row">
+            <div>
+              <h2>⭐ 我的收藏与私房菜</h2>
+              <p class="card-subtitle">保存常做的拿手好菜，以及你自己录入的专属家庭菜谱</p>
+            </div>
+            <div class="sub-segment" id="fav-sub-tabs">
+              <button type="button" class="seg-btn active" data-sub="fav">❤️ 收藏夹 (<span id="fav-sub-count">0</span>)</button>
+              <button type="button" class="seg-btn" data-sub="custom">👩‍🍳 我建的菜谱 (<span id="custom-sub-count">0</span>)</button>
+            </div>
+          </div>
+        </div>
+        <div class="recipe-cards-grid three-col" id="favorites-recipes-list"></div>
+      </section>
+    </main>
+
+    <!-- 悬浮多任务做菜倒计时坞 -->
+    <div class="floating-timer-dock hidden" id="floating-timer-dock" aria-live="polite"></div>
+
+    <!-- 底部小程序 TabBar 导航（6栏含面点甜品与减脂餐专区） -->
+    <nav class="bottom-tabbar" aria-label="主导航">
+      <button type="button" class="tabbar-item active" data-target="match">
+        <span class="tabbar-icon">🧺</span>
+        <span class="tabbar-label">选菜配菜</span>
+      </button>
+      <button type="button" class="tabbar-item" data-target="pastry">
+        <span class="tabbar-icon">🥟</span>
+        <span class="tabbar-label">面点甜品</span>
+      </button>
+      <button type="button" class="tabbar-item" data-target="fatloss">
+        <span class="tabbar-icon-wrap">
+          <span class="tabbar-icon">🥗</span>
+          <span class="tabbar-badge badge-green hidden" id="badge-plan-count">0</span>
+        </span>
+        <span class="tabbar-label">减脂专区</span>
+      </button>
+      <button type="button" class="tabbar-item" data-target="library">
+        <span class="tabbar-icon">📖</span>
+        <span class="tabbar-label">全部菜谱</span>
+      </button>
+      <button type="button" class="tabbar-item" data-target="shopping">
+        <span class="tabbar-icon-wrap">
+          <span class="tabbar-icon">🛒</span>
+          <span class="tabbar-badge hidden" id="badge-shopping-count">0</span>
+        </span>
+        <span class="tabbar-label">买菜清单</span>
+      </button>
+      <button type="button" class="tabbar-item" data-target="favorites">
+        <span class="tabbar-icon-wrap">
+          <span class="tabbar-icon">⭐</span>
+          <span class="tabbar-badge badge-soft hidden" id="badge-fav-count">0</span>
+        </span>
+        <span class="tabbar-label">我的收藏</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 弹窗1：菜谱详情（含配菜状态、加购、步骤倒计时） ==================== -->
+  <div class="modal-backdrop hidden" id="recipe-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-sheet detail-sheet">
+      <div class="modal-sticky-bar">
+        <button type="button" class="btn-icon-circle" id="btn-close-detail" aria-label="关闭详情">✕</button>
+        <div class="modal-bar-actions" id="detail-top-actions"></div>
+      </div>
+      <div class="modal-body" id="recipe-detail-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗2：新建/自定义菜谱 ==================== -->
+  <div class="modal-backdrop hidden" id="create-recipe-modal" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+    <div class="modal-sheet create-sheet">
+      <div class="modal-sticky-bar">
+        <h3 id="create-modal-title">👩‍🍳 新建我的私房菜谱</h3>
+        <button type="button" class="btn-icon-circle" id="btn-close-create" aria-label="关闭">✕</button>
+      </div>
+      <form class="modal-body create-form" id="form-create-recipe">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cr-name">菜谱名称 *</label>
+            <input type="text" id="cr-name" placeholder="例如：外婆红烧排骨、丝瓜炒蛋" required />
+          </div>
+          <div class="form-group">
+            <label for="cr-icon">菜品图标</label>
+            <select id="cr-icon">
+              <option value="🍲">🍲 砂锅/炖菜</option>
+              <option value="🍳">🍳 家常小炒</option>
+              <option value="🥩">🥩 肉菜硬菜</option>
+              <option value="🍗">🍗 鸡鸭禽类</option>
+              <option value="🦐">🦐 鱼虾海鲜</option>
+              <option value="🥬">🥬 清爽时蔬</option>
+              <option value="🧊">🧊 豆腐豆制品</option>
+              <option value="🍟">🍟 炸锅/烤物</option>
+              <option value="🍚">🍚 焖饭/炒饭</option>
+              <option value="🍜">🍜 汤面/拌面/炒面</option>
+              <option value="🥟">🥟 包子/馒头/水饺</option>
+              <option value="🍰">🍰 蛋糕/家常甜点</option>
+              <option value="🥧">🥧 蛋挞/派/烘焙</option>
+              <option value="🥗">🥗 免火凉拌/沙拉</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="cr-cuisine">所属菜系</label>
+            <select id="cr-cuisine">
+              <option value="chinese">🇨🇳 中式家常/面点</option>
+              <option value="dessert">🍰 家常甜点烘焙</option>
+              <option value="western">🍝 西式简餐</option>
+              <option value="jp_kr">🇯🇵 韩日料理</option>
+              <option value="southeast_asian">🌴 东南亚风味</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cr-kitchenware">使用厨具</label>
+            <select id="cr-kitchenware">
+              <option value="wok">🍳 炒锅/平底锅</option>
+              <option value="pot">🍲 汤锅/砂锅</option>
+              <option value="steamer">♨️ 蒸锅</option>
+              <option value="air_fryer">🍟 空气炸锅/烤箱</option>
+              <option value="rice_cooker">🍚 电饭煲</option>
+              <option value="cold">🥗 免火凉拌/沙拉</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cr-time">预计耗时</label>
+            <input type="text" id="cr-time" placeholder="如：15分钟" value="15分钟" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="cr-taste">口味特点</label>
+            <input type="text" id="cr-taste" placeholder="如：咸鲜下饭" value="家常咸鲜" />
+          </div>
+          <div class="form-group">
+            <label for="cr-is-fatloss">是否减脂轻食</label>
+            <select id="cr-is-fatloss">
+              <option value="no">普通美味菜谱</option>
+              <option value="yes">🥗 归入减脂餐专区</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cr-kcal">每份热量(kcal，选填)</label>
+            <input type="number" id="cr-kcal" placeholder="如：280" min="30" max="2000" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cr-desc">一句话简介</label>
+          <input type="text" id="cr-desc" placeholder="简单描述这道菜的特色或口感..." />
+        </div>
+
+        <!-- 添加主料与配菜 -->
+        <div class="form-section-box">
+          <div class="section-box-header">
+            <h4>🥩 主料与所需配菜 *</h4>
+            <span class="hint-text">新输入的食材会自动同步到首页选菜库</span>
+          </div>
+          <div class="inline-adder">
+            <input
+              type="text"
+              id="cr-ing-name"
+              list="existing-ingredients-datalist"
+              placeholder="输入或选择食材（如：丝瓜、鸡蛋）"
+            />
+            <datalist id="existing-ingredients-datalist"></datalist>
+            <input type="text" id="cr-ing-amount" placeholder="用量（如：2个 / 200g）" />
+            <select id="cr-ing-role">
+              <option value="main">核心主料</option>
+              <option value="side">关键配菜</option>
+              <option value="optional">可选配菜</option>
+              <option value="aromatic">葱姜蒜小料</option>
+            </select>
+            <button type="button" class="btn-pill btn-primary-soft" id="btn-cr-add-ing">+ 添加</button>
+          </div>
+          <div class="draft-tags-list" id="cr-ingredients-list"></div>
+        </div>
+
+        <!-- 添加调料 -->
+        <div class="form-section-box">
+          <div class="section-box-header">
+            <h4>🧂 所需调料</h4>
+            <span class="hint-text">点击快捷标签或手动输入</span>
+          </div>
+          <div class="quick-seasoning-picks" id="cr-quick-seasonings"></div>
+          <div class="inline-adder">
+            <input type="text" id="cr-sea-name" placeholder="调料名（如：生抽）" />
+            <input type="text" id="cr-sea-amount" placeholder="用量（如：1勺 / 适量）" />
+            <button type="button" class="btn-pill btn-primary-soft" id="btn-cr-add-sea">+ 添加</button>
+          </div>
+          <div class="draft-tags-list" id="cr-seasonings-list"></div>
+        </div>
+
+        <!-- 烹饪步骤 -->
+        <div class="form-section-box">
+          <div class="section-box-header">
+            <h4>👩‍🍳 烹饪步骤（支持设置倒计时提醒）*</h4>
+            <button type="button" class="btn-text-action" id="btn-cr-add-step">+ 新增一步</button>
+          </div>
+          <div class="cr-steps-container" id="cr-steps-container"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="cr-tips">💡 烹饪小贴士（选填）</label>
+          <input type="text" id="cr-tips" placeholder="有什么独家秘诀或火候注意点？" />
+        </div>
+
+        <div class="form-footer-actions">
+          <button type="button" class="btn-pill btn-ghost" id="btn-cancel-create">取消</button>
+          <button type="submit" class="btn-solid-primary">💾 保存菜谱并加入选菜库</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗3：快速添加自定义食材 ==================== -->
+  <div class="modal-backdrop hidden" id="custom-ing-modal" role="dialog" aria-modal="true" aria-labelledby="ing-modal-title">
+    <div class="modal-sheet small-sheet">
+      <div class="modal-sticky-bar">
+        <h3 id="ing-modal-title">🥬 添加自定义食材到冰箱库</h3>
+        <button type="button" class="btn-icon-circle" id="btn-close-custom-ing" aria-label="关闭">✕</button>
+      </div>
+      <form class="modal-body create-form" id="form-custom-ing">
+        <div class="form-group">
+          <label for="ci-name">食材名称 *</label>
+          <input type="text" id="ci-name" placeholder="如：丝瓜、秋葵、牛蛙、年糕..." required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="ci-category">所属分类</label>
+            <select id="ci-category">
+              <option value="veg">🥬 时令蔬菜</option>
+              <option value="meat:rolls">🍥 涮烤肉卷</option>
+              <option value="meat:pork">🐷 猪肉部位</option>
+              <option value="meat:beef">🐮 牛肉部位</option>
+              <option value="meat:lamb">🐑 羊肉部位</option>
+              <option value="meat:poultry">🐔 鸡禽部位</option>
+              <option value="meat:seafood">🦐 鱼虾熟食</option>
+              <option value="egg_bean">🥚 蛋豆菌菇</option>
+              <option value="staple">🍚 主食杂粮</option>
+              <option value="aromatic">🧄 葱姜蒜小料</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ci-icon">图标</label>
+            <select id="ci-icon">
+              <option value="🥬">🥬 蔬菜</option>
+              <option value="🍥">🍥 肉卷</option>
+              <option value="🥩">🥩 鲜肉部位</option>
+              <option value="🍖">🍖 带骨排骨/蹄</option>
+              <option value="🍗">🍗 鸡鸭禽类</option>
+              <option value="🦐">🦐 水产鱼虾</option>
+              <option value="🍄">🍄 菌菇</option>
+              <option value="🧊">🧊 豆制品</option>
+              <option value="🍚">🍚 主食</option>
+              <option value="🌿">🌿 香料</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ci-hint">部位/做法备注（选填）</label>
+          <input type="text" id="ci-hint" placeholder="如：涮汤/快炒、慢炖酥烂..." />
+        </div>
+        <div class="form-footer-actions">
+          <button type="submit" class="btn-solid-primary">添加并立即选中</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="js/ingredients.js"></script>
+  <script src="js/recipes.js"></script>
+  <script src="js/recipes-global-fatloss.js"></script>
+  <script src="js/recipes-noodles-desserts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
